@@ -169,32 +169,35 @@ modal.addEventListener('click',e=>{
  const r=modal.getBoundingClientRect()
  if(e.clientX<r.left||document.body.classList.contains('store')&&(e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))modal.close()
 })
-const views=[
- ['La mesa','está servida','Manteles',0,'Cerezas y copas sobre un mantel a rayas con flores'],
- ['El placer de','recibir','Servilletas',2,'Servilleta estampada sobre un plato verde'],
- ['Un rato','para vos','Almohadones',165,'Almohadones en el jardín']
-]
 const sections=[['Manteles',21],['Servilletas',47],['Almohadones',90],['Repasadores',117],['Edredones',181]]
+const heroSlides=()=>motor.portadas(data)
+const heroProducts=h=>h.products.map(id=>item(id)).filter(p=>p&&!p.hidden)
+const heroCategory=h=>publicList().some(p=>p.cat===h.cat)?h.cat:''
+const heroButton=c=>`Ver ${c?esc(c.toLowerCase()):'productos'} ${icon('arrow')}`
+const heroTitle=h=>`${esc(h.title)}${h.subtitle?`<br><i>${esc(h.subtitle)}</i>`:''}`
+const heroNumber=n=>String(n).padStart(2,'0')
 function feature(){
- const [a,b,c,f,alt]=views[slide]
- $('#hero').innerHTML=`<div class="portada"><img src="${photo(f)}" alt="${alt}" fetchpriority="high"><button data-do="look" class="look">${icon('plus')} Ver selección</button></div>
- <div class="pano"><div>${cherry}<h1>${a}<br><i>${b}</i></h1>
- <button class="main" data-do="cat:${c}">Ver ${c.toLowerCase()} ${icon('arrow')}</button></div>
- <div class="pager">${btn('prev','Portada anterior','left')}<span>0${slide+1}</span><div>${views.map((v,i)=>`<button data-do="slide:${i}" aria-label="Portada ${i+1}" class="${slide===i?'on':''}"></button>`).join('')}</div>03 ${btn('next','Portada siguiente','arrow')}</div></div>`
- swipe($('.portada'),dir=>changeSlide(slide+dir,dir))
- $('.pager .on').setAttribute('aria-current','true')
+ const views=heroSlides()
+ slide=Math.max(0,Math.min(slide,views.length-1))
+ const h=views[slide],c=heroCategory(h)
+ $('#hero').innerHTML=`<div class="portada"><img src="${esc(photo(h.photo))}" alt="${esc(h.alt)}" fetchpriority="high"><button data-do="look" class="look" ${heroProducts(h).length?'':'hidden'}>${icon('plus')} Ver selección</button></div>
+ <div class="pano"><div>${cherry}<h1>${heroTitle(h)}</h1>
+ <button class="main" data-do="cat:${esc(c)}">${heroButton(c)}</button></div>
+ <div class="pager" ${views.length===1?'hidden':''}>${btn('prev','Portada anterior','left')}<span>${heroNumber(slide+1)}</span><div>${views.map((v,i)=>`<button data-do="slide:${i}" aria-label="Portada ${i+1}" class="${slide===i?'on':''}" aria-current="${slide===i}"></button>`).join('')}</div>${heroNumber(views.length)} ${btn('next','Portada siguiente','arrow')}</div></div>`
+ if(views.length>1)swipe($('.portada'),dir=>changeSlide(slide+dir,dir))
 }
 function changeSlide(index,dir){
- const next=(index+views.length)%views.length
+ const views=heroSlides(),next=(index+views.length)%views.length
  if(next===slide)return
  slide=next
- const [a,b,c,f,alt]=views[next]
- exchange($('.portada'),f,alt,dir)
+ const h=views[next],c=heroCategory(h)
+ exchange($('.portada'),h.photo,h.alt,dir)
  const title=$('.pano h1'),button=$('.pano .main')
- title.innerHTML=a+'<br><i>'+b+'</i>'
+ title.innerHTML=heroTitle(h)
  button.dataset.do='cat:'+c
- button.innerHTML='Ver '+c.toLowerCase()+' '+icon('arrow')
- $('.pager span').textContent='0'+(next+1)
+ button.innerHTML=heroButton(c)
+ $('.portada .look').hidden=!heroProducts(h).length
+ $('.pager span').textContent=heroNumber(next+1)
  document.querySelectorAll('.pager div button').forEach((el,i)=>{
    el.classList.toggle('on',next===i)
    el.setAttribute('aria-current',String(next===i))
@@ -442,7 +445,11 @@ document.addEventListener('click',e=>{
    changeSlide(action==='slide'?+id:slide+dir,dir)
    break
  }
- case 'look':openBox('La selección',`<div class="picks">${publicList().filter(p=>[ ['Mantel Hilario','Individual Lucia','Servilleta Lucia'],['Individual Carmela','Servilleta Carmela','Mantel Carmela'],['Almohadón Vichy','Almohadón Off White','Almohadón Verde Oliva'] ][slide].includes(p.name)).map(card).join('')}</div>`);break
+ case 'look':{
+   const h=heroSlides()[slide],ps=h?heroProducts(h):[]
+   if(ps.length)openBox('La selección',`<div class="picks">${ps.map(card).join('')}</div>`)
+   break
+ }
  case 'story':openBox('Nuestra historia','<img class="story" src="fotos/1.webp" alt="Una mesa de Casa Bec"><h3>Textiles hechos a mano en Córdoba</h3><p>En Casa Bec nos inspiramos en las flores, las hojas y los colores de cada estación. Confeccionamos cada pieza una por una, desde los manteles que vestimos para una reunión hasta las servilletas de todos los días.</p>'+link('https://instagram.com/casa_bec','Seguinos en Instagram'));break
  case 'care':openBox('Cuidados','<p>Para tus textiles, elegí un lavado suave, evitá la lavandina y los productos abrasivos. Dejalos secar a la sombra.</p>'+link('https://casabectextiles.mitiendanube.com/cuidados/','Ver guía completa'));break
  case 'bag':basket();break

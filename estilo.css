@@ -371,3 +371,50 @@ fieldset .duo,.varname label{margin:0}
  .store .mobile-menu .menu-card{min-height:68px}
  .store .mobile-menu .menu-card img{width:52px;height:52px}
 }
+
+/* Administración de portada y eliminación de productos. */
+.hero-admin{margin:26px 0 32px;padding:24px;background:var(--paper);border:1px solid var(--rule);border-radius:10px}
+.hero-admin-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}
+.hero-admin-head h2{font-size:35px;letter-spacing:-.04em}
+.hero-admin-head small{font-size:11px;letter-spacing:.12em;font-weight:600}
+.hero-admin-head p{margin:8px 0 0;font-size:14px}
+.hero-admin-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.hero-admin-card{min-width:0;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:#fffefa}
+.hero-admin-preview{width:100%;display:block;text-align:left}
+.hero-admin-preview img{width:100%;height:140px;object-fit:cover}
+.hero-admin-preview>span{display:block;padding:12px 14px;color:var(--wine);overflow-wrap:anywhere}
+.hero-admin-preview strong{font:normal 23px/1.15 var(--serif)}
+.hero-admin-actions{display:flex;align-items:center;gap:5px;border-top:1px solid var(--rule);padding:0 9px}
+.hero-admin-actions .danger-text{margin-left:auto}
+.inventory-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:15px;border-top:1px solid var(--rule)}
+.inventory-row .entry{border-top:0;min-width:0}
+.danger-text{color:#8a3030;min-height:44px;padding:0 8px;text-decoration:underline;text-underline-offset:4px;font-size:14px}
+.danger-main{background:#842d32;border-color:#842d32}
+.delete-preview{display:flex;gap:15px;align-items:center;margin:16px 0}
+.delete-preview img{width:88px;height:100px;border-radius:5px}
+.hero-photo img{width:100%;max-height:230px;object-fit:cover;border-radius:6px;margin-bottom:14px}
+.hero-choices{max-height:340px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--rule);border-radius:6px}
+.hero-choice{display:flex;align-items:center;gap:11px;min-height:65px;padding:8px 12px;margin:0;border-bottom:1px solid var(--rule);cursor:pointer}
+.hero-choice:last-child{border-bottom:0}
+.hero-choice img{width:47px;height:49px;border-radius:4px;flex:none}
+.hero-choice span{min-width:0;overflow-wrap:anywhere}
+.hero-choice small{display:block}
+.hero-choice input{width:18px;height:18px;accent-color:var(--wine);flex:none}
+.hero-choice:has(input:checked){background:var(--linen)}
+#hero-editor h3{margin:20px 0 8px}
+.store .pano h1{overflow-wrap:anywhere}
+@media(hover:hover){.hero-admin-preview:hover,.hero-choice:hover,.danger-text:hover{background:var(--linen)}}
+@media(max-width:850px){.hero-admin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+ .hero-admin{padding:15px;margin:20px 0}
+ .hero-admin-head{align-items:stretch;flex-direction:column}
+ .hero-admin-head h2{font-size:29px}
+ .hero-admin-grid{grid-template-columns:1fr}
+ .hero-admin-preview{display:grid;grid-template-columns:92px 1fr;align-items:center}
+ .hero-admin-preview img{height:100%;min-height:110px}
+ .hero-admin-preview strong{font-size:20px}
+ .inventory-row{grid-template-columns:minmax(0,1fr);gap:0;padding-bottom:5px}
+ .inventory-delete{justify-self:end;min-height:44px}
+ .hero-choices{max-height:38dvh}
+ .store .pager div button{width:9px}
+}

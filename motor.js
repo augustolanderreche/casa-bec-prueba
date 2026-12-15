@@ -3,6 +3,13 @@ const motor = (() => {
  const consulta = v => !v.price || /a medida/i.test(v.label)
  const disponible = v => v.stock === null || v.stock > 0
  const asegurar = (ok, msj) => {if (!ok) throw Error(msj)}
+ const defaultHero=[
+   {id:'hero-1',title:'La mesa',subtitle:'está servida',cat:'Manteles',photo:0,alt:'Cerezas y copas sobre un mantel a rayas con flores',products:['385288838','385282993','385282477']},
+   {id:'hero-2',title:'El placer de',subtitle:'recibir',cat:'Servilletas',photo:2,alt:'Servilleta estampada sobre un plato verde',products:['352048639','373858375','340173067']},
+   {id:'hero-3',title:'Un rato',subtitle:'para vos',cat:'Almohadones',photo:165,alt:'Almohadones en el jardín',products:['335047834','334309233','334289013']}
+ ]
+ const portadas=data=>data.hero??defaultHero.map(h=>({...h,products:h.products.filter(id=>data.products.some(p=>p.id===id))}))
+ const validPhoto=x=>Number.isInteger(x)&&x>=0&&x<=296||typeof x==='string'&&x.length<5600000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x)
  function revisar(data,items) {
    const lines=[], ids=new Set()
    let total=0
@@ -24,7 +31,24 @@ const motor = (() => {
      return {data:{...prev,rev:data.rev+1},prev:null}
    }
    let next=structuredClone(data)
-   if(change.action==='discount'){
+   if(change.action==='delete'){
+     asegurar(next.products.some(p=>p.id===change.id),'El producto ya no existe.')
+     next.hero=structuredClone(portadas(next)).map(h=>({...h,products:h.products.filter(id=>id!==change.id)}))
+     next.products=next.products.filter(p=>p.id!==change.id)
+   }else if(change.action==='hero'){
+     const h=change.slides
+     asegurar(Array.isArray(h)&&h.length>=1&&h.length<=6,'La portada debe tener entre 1 y 6 imágenes.')
+     const keys=new Set(),productIds=new Set(next.products.map(p=>p.id))
+     const valid=(s,max,required=false)=>typeof s==='string'&&s.length<=max&&(!required||s.trim().length>0)
+     for(const s of h){
+       asegurar(s&&typeof s.id==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(s.id)&&!keys.has(s.id),'Hay dos portadas con el mismo código.')
+       keys.add(s.id)
+       asegurar(valid(s.title,70,true)&&valid(s.subtitle,70)&&valid(s.cat,160)&&valid(s.alt,160,true),'Revisá los textos de la portada.')
+       asegurar(validPhoto(s.photo),'Elegí una foto JPG, PNG o WebP de hasta 4 MB.')
+       asegurar(Array.isArray(s.products)&&new Set(s.products).size===s.products.length&&s.products.every(id=>productIds.has(id)),'Revisá los productos del conjunto.')
+     }
+     next.hero=structuredClone(h)
+   }else if(change.action==='discount'){
      asegurar(Number.isInteger(change.value)&&change.value>=0&&change.value<=90,'Usá un porcentaje entero entre 0 y 90.')
      next.discount=change.value
    }else if(change.action==='prices'){
@@ -60,6 +84,6 @@ const motor = (() => {
    next.rev++
    return {data:next,prev:data}
  }
- return {aplicar,revisar,consulta,disponible}
+ return {aplicar,revisar,consulta,disponible,portadas}
 })()
 if(typeof module!=='undefined') module.exports=motor;
