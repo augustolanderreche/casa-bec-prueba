@@ -202,8 +202,23 @@ function changeSlide(index,dir){
  motion(title,[{opacity:0,transform:'translateX('+dir*12+'px)'},{opacity:1,transform:'none'}],360)
  motion(button,[{opacity:.65},{opacity:1}],230)
 }
+function productCards(){
+ const products=publicList()
+ const available=cats().filter(c=>products.some(p=>p.cat===c))
+ return `<div class="menu-cards">${available.map(c=>{
+   const first=products.find(p=>p.cat===c)
+   const pic=sections.find(([name])=>name===c)?.[1]??first.photos[0]
+   return `<button class="menu-card" data-do="cat:${esc(c)}"><img src="${esc(photo(pic))}" alt="" loading="lazy"><span>${esc(c)}</span>${icon('arrow')}</button>`
+ }).join('')}</div><button class="menu-all" data-do="cat:">Ver todos los productos ${icon('arrow')}</button>`
+}
+function productMenu(open){
+ const panel=$('#product-menu'),trigger=$('#products-trigger')
+ if(!panel||!trigger)return
+ panel.hidden=!open
+ trigger.setAttribute('aria-expanded',String(open))
+}
 function menu(){
- openBox('Productos',`<div class="links">${category('','Ver todo')}${cats().filter(c=>publicList().some(p=>p.cat===c)).map(c=>category(c)).join('')}<button data-do="guide">Guía de medidas</button><button data-do="story">Nuestra historia</button><button data-do="likes">Favoritos</button></div>`)
+ openBox('Menú',`<section class="menu-catalog"><h3>Productos</h3>${productCards()}</section><section class="menu-services"><h3>Casa Bec</h3><button data-do="guide">Guía de medidas ${icon('arrow')}</button><button data-do="story">Nuestra historia ${icon('arrow')}</button><button data-do="likes">Favoritos ${icon('arrow')}</button></section>`,'mobile-menu')
 }
 function heart(p){
  const liked=likes.includes(p.id)
@@ -216,15 +231,15 @@ function front(){
  reveals?.disconnect()
  document.title='Casa Bec · Textiles hechos a mano en Córdoba'
  app.innerHTML=`<div class="promo">${icon('truck')} Envíos a todo el país ${data.discount?`<span>✧</span> ${data.discount}% OFF por transferencia`:''}</div>
- <header><nav>${btn('menu','Menú','menu','mobile')}${btn('search','Buscar','search','mobile')}<button data-do="menu">Productos ${icon('down')}</button><button data-do="guide">Guía de medidas</button><button data-do="story">Nuestra historia</button></nav>
+ <header><nav>${btn('menu','Menú','menu','mobile')}${btn('search','Buscar','search','mobile')}<button id="products-trigger" data-do="products" aria-expanded="false" aria-controls="product-menu">Productos ${icon('down')}</button><div id="product-menu" class="product-menu" hidden><div class="menu-heading"><span>Descubrí Casa Bec</span><h3>Textiles para tu hogar</h3></div>${productCards()}</div><button data-do="guide">Guía de medidas</button><button data-do="story">Nuestra historia</button></nav>
  <button data-do="home" aria-label="Casa Bec, inicio">${logo}</button>
  <div class="tools">${btn('search','Buscar','search','desktop')}${btn('likes','Favoritos','heart')}<button class="ib" data-do="bag" aria-label="Mi bolsa">${icon('bag')}<span id="count"></span></button></div></header>
  <main><div id="home"><section id="hero" aria-label="Colecciones" aria-live="polite"></section>
- <section class="space"><div class="heading"><h2>Comprá por <i>categoría</i></h2><button data-do="menu" class="text">Ver todas ${icon('arrow')}</button></div>
+ <section class="space"><div class="heading"><h2>Comprá por <i>categoría</i></h2><button data-do="cat:" class="text">Ver todas ${icon('arrow')}</button></div>
  <div class="sections">${sections.map(([c,f])=>`<button data-do="cat:${c}"><div class="pic"><img src="${photo(f)}" alt=""></div>${c} ${icon('arrow')}</button>`).join('')}</div></section></div>
  <section class="space" id="catalog"></section>
  <section class="about"><img src="fotos/2.webp" loading="lazy" alt="Preparando la mesa con textiles de Casa Bec"><div>${cherry}<h2>De Córdoba <i>a tu casa</i></h2><p>Flores, hojas y colores que cambian con las estaciones. En Casa Bec confeccionamos cada pieza a mano, una por una.</p><button class="text" data-do="story">Conocé Casa Bec ${icon('arrow')}</button></div></section></main>
- <footer><div>${logo}<p>Córdoba, Argentina</p></div><div><button data-do="menu">Productos</button><button data-do="guide">Guía de medidas</button><button data-do="care">Cuidados</button></div><div>${link('https://instagram.com/casa_bec','Instagram','')}${link('https://wa.me/543516348080','WhatsApp','')}</div><div>${link('https://casabectextiles.mitiendanube.com/','Tienda en Tiendanube','')}<a href="#panel">Administrar</a></div></footer>`
+ <footer><div>${logo}<p>Córdoba, Argentina</p></div><div><button data-do="cat:">Productos</button><button data-do="guide">Guía de medidas</button><button data-do="story">Nuestra historia</button><button data-do="care">Cuidados</button></div><div>${link('https://instagram.com/casa_bec','Instagram','')}${link('https://wa.me/543516348080','WhatsApp','')}</div><div>${link('https://casabectextiles.mitiendanube.com/','Tienda en Tiendanube','')}<a href="#panel">Administrar</a></div></footer>`
  feature();count();catalog()
  revealAll('.sections button,.about>div')
 }
@@ -242,11 +257,13 @@ function size(v){
  return m?[+m[1],+m[2]].map(n=>Math.round(n<10?n*100:n)).sort((a,b)=>a-b):[]
 }
 const fits=v=>disponible(v)&&filter.fit.every((n,i)=>size(v)[i]>=n)
+// El cálculo y los filtros siguen en centímetros; mostramos metros como en el catálogo.
+const measureLabel=cm=>cm.map(n=>(n/100).toFixed(2)).join(' × ')+' m'
 const options=(arr,v)=>arr.map(c=>`<option ${v===c?'selected':''}>${esc(c)}</option>`).join('')
 function catalog(){
  const f=filter,home=f.mode==='home'
  $('#catalog').innerHTML=`<div class="heading"><h2>${home?'Elegidos de <i>Casa Bec</i>':f.mode==='likes'?'Mis favoritos':esc(f.cat||'Todos los productos')}</h2>${home?`<button class="text" data-do="cat:">Ver todo ${icon('arrow')}</button>`:`<button class="text" data-do="home">Volver al inicio</button>`}</div>
- ${home?'':`<div class="filters"><input type="search" aria-label="Buscar productos" id="q" placeholder="Buscá por nombre, tela o medida" value="${esc(f.query)}"><select id="cat" aria-label="Categoría"><option value="">Todas las categorías</option>${options(cats(),f.cat)}</select><select id="sort" aria-label="Ordenar"><option value="">Recomendados</option><option value="asc">Menor precio</option><option value="desc">Mayor precio</option></select><label><input type="checkbox" id="only" ${f.only?'checked':''}> Solo disponibles</label></div>${f.fit?`<button data-do="guide" class="text">Desde ${f.fit.join(' × ')} cm · Cambiar</button> <button data-do="cat:Manteles" class="text">Quitar medida</button>`:''}<p id="result" role="status"></p>`}
+ ${home?'':`<div class="filters"><input type="search" aria-label="Buscar productos" id="q" placeholder="Buscá por nombre, tela o medida" value="${esc(f.query)}"><select id="cat" aria-label="Categoría"><option value="">Todas las categorías</option>${options(cats(),f.cat)}</select><select id="sort" aria-label="Ordenar"><option value="">Recomendados</option><option value="asc">Menor precio</option><option value="desc">Mayor precio</option></select><label><input type="checkbox" id="only" ${f.only?'checked':''}> Solo disponibles</label></div>${f.fit?`<button data-do="guide" class="text">Desde ${measureLabel(f.fit)} · Cambiar</button> <button data-do="cat:Manteles" class="text">Quitar medida</button>`:''}<p id="result" role="status"></p>`}
  <div class="grid"></div><div id="more"></div>`
  if(!home){
    $('#q').oninput=e=>{f.query=e.target.value;f.limit=12;grid()}
@@ -280,7 +297,7 @@ function guide(){
  <form id="measure"><div class="duo"><label>Ancho en cm<input name="a" type="number" min="20" max="600" required placeholder="90"></label><label>Largo en cm<input name="b" type="number" min="20" max="600" required placeholder="180"></label></div><button class="main">Calcular medida</button></form><div id="answer" role="status"></div><p>¿Tenés una mesa redonda o una medida especial?</p>${link(wa('Hola Casa Bec, ¿me ayudan a elegir la medida de mi mantel?'),'Consultar por WhatsApp')}`)
  $('#measure').onsubmit=e=>{
    e.preventDefault();const a=[...new FormData(e.target).values()].map(n=>Number(n)+60).sort((a,b)=>a-b)
-   $('#answer').innerHTML=`<h3>Buscá un mantel de al menos ${a.join(' × ')} cm.</h3><button class="text" id="fit">Ver manteles compatibles ${icon('arrow')}</button>`
+   $('#answer').innerHTML=`<h3>Buscá un mantel de al menos ${measureLabel(a)}.</h3><button class="text" id="fit">Ver manteles compatibles ${icon('arrow')}</button>`
    $('#fit').onclick=()=>go({cat:'Manteles',fit:a})
  }
 }
@@ -388,11 +405,24 @@ function previewPhoto(e){
 }
 app.addEventListener('pointerover',previewPhoto)
 modal.addEventListener('pointerover',previewPhoto)
+function outsideProducts(e){
+ if(!e.target.closest('#product-menu,#products-trigger'))productMenu(false)
+}
+document.addEventListener('focusin',outsideProducts)
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&$('#products-trigger')?.getAttribute('aria-expanded')==='true'){
+   productMenu(false);$('#products-trigger')?.focus();e.preventDefault()
+ }
+})
+matchMedia('(max-width:850px)').addEventListener('change',()=>productMenu(false))
 document.addEventListener('click',e=>{
+ outsideProducts(e)
  const b=e.target.closest('[data-do]');if(!b||b.disabled)return
  const [action,...rest]=b.dataset.do.split(':'),id=rest.join(':')
+ if(action!=='products')productMenu(false)
  switch(action){
  case 'close':modal.close();break
+ case 'products':productMenu(b.getAttribute('aria-expanded')!=='true');break
  case 'menu':menu();break
  case 'home':modal.close();filter=blank();front();window.scrollTo(0,0);break
  case 'cat':go({cat:id});break
